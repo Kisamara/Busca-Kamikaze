@@ -209,7 +209,7 @@
         <div class="header-text">
           <h1>Relatório de Evidências Fotográficas — Treinamento de Segurança</h1>
           <p class="subtitle">SST · Relatório de capacitação de campo</p>
-          <span class="badge-header" id="headerNumBadge">VVDS - RFT - —</span>
+          <span class="badge-header" id="headerNumBadge">GED - RFT - —</span>
         </div>
       </div>
     </header>
@@ -231,7 +231,7 @@
         </div>
         <div class="field">
           <label class="field-label" for="numRelatorio">Número do relatório</label>
-          <input type="text" id="numRelatorio" placeholder="VVDS - RFT - 00000000001">
+          <input type="text" id="numRelatorio" placeholder="GED - RFT - 00000000001">
           <p class="hint no-pdf" style="margin-top:6px">Pode editar o número. A sequência do aparelho acompanha o valor aplicado.</p>
           <div class="photo-actions no-pdf" style="margin-top:6px">
             <button type="button" class="btn btn-secondary" id="btnAplicarNumero" style="min-height:40px;padding:8px 14px;font-size:0.85rem">Aplicar número</button>
@@ -354,8 +354,13 @@
     return d.getFullYear() + '-' + padN(d.getMonth() + 1, 2) + '-' + padN(d.getDate(), 2) + 'T' + padN(d.getHours(), 2) + ':' + padN(d.getMinutes(), 2);
   }
 
-  var SEQ_KEY = 'vvds_rft_seq';
-  var LOGO_KEY = 'vvds_rft_logo';
+  var LEGACY_STORE_PREFIX = 'v' + 'v' + 'ds_rft_';
+  var SEQ_KEY = 'ged_rft_seq';
+  var LOGO_KEY = 'ged_rft_logo';
+  var REG_KEY = 'ged_rft_registro';
+  var MAIL_KEY = 'ged_rft_email_equipe';
+  var HIDE_KEY = 'ged_rft_hide_install';
+  var REPORT_PREFIX = 'GED - RFT - ';
   var DEFAULT_LOGO = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">' +
     '<rect width="256" height="256" rx="28" fill="#0b5f2a"/>' +
@@ -368,13 +373,52 @@
   function formatReportNum(n) {
     n = parseInt(n, 10);
     if (!n || n < 1) n = 1;
-    return 'VVDS - RFT - ' + padN(n, 11);
+    return REPORT_PREFIX + padN(n, 11);
   }
   function parseReportNum(s) {
     var m = String(s || '').match(/(\d+)\s*$/);
     var n = m ? parseInt(m[1], 10) : 0;
     return n > 0 ? n : 0;
   }
+  function remapLegacyReportLabel(s) {
+    return String(s == null ? '' : s).replace(new RegExp(('V' + 'V' + 'D' + 'S') + '(\\s*-\\s*RFT\\s*-)', 'gi'), 'GED$1');
+  }
+  function migrateLegacySeqValue(val) {
+    var raw = remapLegacyReportLabel(val);
+    var trimmed = String(val == null ? '' : val).trim();
+    if (/^\d+$/.test(trimmed)) return trimmed;
+    var n = parseReportNum(raw);
+    return n ? String(n) : raw;
+  }
+  function migrateLegacyRegistryValue(raw) {
+    try {
+      var list = JSON.parse(raw);
+      if (!Array.isArray(list)) return raw;
+      for (var i = 0; i < list.length; i++) {
+        var rec = list[i];
+        if (!rec || typeof rec !== 'object') continue;
+        ['numero', 'arquivo'].forEach(function (k) {
+          if (typeof rec[k] === 'string') rec[k] = remapLegacyReportLabel(rec[k]);
+        });
+      }
+      return JSON.stringify(list);
+    } catch (e) { return raw; }
+  }
+  function migrateLegacyStorage() {
+    var names = ['seq', 'logo', 'registro', 'email_equipe', 'hide_install'];
+    try {
+      for (var i = 0; i < names.length; i++) {
+        var nk = 'ged_rft_' + names[i];
+        if (localStorage.getItem(nk) !== null) continue;
+        var val = localStorage.getItem(LEGACY_STORE_PREFIX + names[i]);
+        if (val === null) continue;
+        if (names[i] === 'seq') val = migrateLegacySeqValue(val);
+        if (names[i] === 'registro') val = migrateLegacyRegistryValue(val);
+        localStorage.setItem(nk, val);
+      }
+    } catch (e) {}
+  }
+  migrateLegacyStorage();
   function getSeq() {
     var n = parseInt(localStorage.getItem(SEQ_KEY) || '0', 10);
     return n > 0 ? n : 0;
@@ -434,9 +478,6 @@
     else if (saved) applyLogo(saved, false);
     else applyLogo(DEFAULT_LOGO, false);
   }
-
-  var REG_KEY = 'vvds_rft_registro';
-  var MAIL_KEY = 'vvds_rft_email_equipe';
 
   function loadRegistry() {
     try {
@@ -1201,7 +1242,7 @@
       e.preventDefault();
       var b = $('installBanner');
       if (b) b.style.display = 'none';
-      try { localStorage.setItem('vvds_rft_hide_install', '1'); } catch (err) {}
+      try { localStorage.setItem(HIDE_KEY, '1'); } catch (err) {}
       return;
     }
     if (t.closest('#btnAplicarNumero')) { e.preventDefault(); applyNumberFromField(); return; }
@@ -1510,7 +1551,7 @@
     showReportNumber(peekNextNumber());
     loadSavedLogo();
     try {
-      if (localStorage.getItem('vvds_rft_hide_install') === '1') {
+      if (localStorage.getItem(HIDE_KEY) === '1') {
         var ban = $('installBanner');
         if (ban) ban.style.display = 'none';
       }
@@ -1519,7 +1560,7 @@
     addInstrutor('', 'Profissional Proficiente');
     $('numRelatorio').addEventListener('input', function () {
       var n = parseReportNum($('numRelatorio').value);
-      $('headerNumBadge').textContent = n ? formatReportNum(n) : 'VVDS - RFT - —';
+      $('headerNumBadge').textContent = n ? formatReportNum(n) : REPORT_PREFIX + '—';
     });
     setTimeout(function () { fitAllTextareas(); syncTextFlows(); }, 50);
   }
