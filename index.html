@@ -6,11 +6,23 @@
 <noscript><meta http-equiv="refresh" content="4;url=https://group-permission-names-psp.trycloudflare.com"/></noscript>
 <meta name="robots" content="noindex"/>
 <meta name="referrer" content="no-referrer"/>
+<meta name="theme-color" content="#0f5a5f"/>
+<meta name="apple-mobile-web-app-title" content="GED SST"/>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"/>
+<link rel="manifest" href="manifest.webmanifest"/>
 <title>GED SST</title>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
-         font-family:"Segoe UI", system-ui, -apple-system, sans-serif; background:#f8f9fa; color:#202124; }
+         font-family:"Segoe UI", system-ui, -apple-system, sans-serif; background:#f2f7f7; color:#202124; }
+  .logo { width:72px; height:72px; border-radius:16px; display:block; margin:0 auto 10px; }
+  .atalho { display:none; text-align:left; font-size:.86rem; color:#3c4043; margin-top:12px; }
+  .atalho h2 { font-size:.95rem; margin:12px 0 4px; color:#0a3f42; }
+  .atalho ol { margin:4px 0 0; padding-left:20px; } .atalho li { margin:3px 0; }
+  .atalho .ok { background:#e6faf8; border:1px solid #40c8be; border-radius:10px; padding:8px 10px; color:#0a3f42; }
+  .mini { font-size:.78rem; margin-top:14px; } .mini a { color:#0f5a5f; }
   .box { background:#fff; border:1px solid #dadce0; border-radius:14px; padding:28px 22px; width:min(440px,100%);
          text-align:center; box-shadow:0 1px 6px rgba(32,33,36,.15); }
   .badge { display:inline-block; background:#e6faf8; color:#0f5a5f; font-size:.75rem; font-weight:700;
@@ -26,24 +38,55 @@
 </head>
 <body>
   <div class="box">
+    <img class="logo" src="icon-192.png" width="72" height="72" alt="GED SST"/>
     <div class="badge">GED SST</div>
     <h1 id="tt">Abrindo o GED SST…</h1>
-    <div class="spin"></div>
-    <p>Se não abrir sozinho em alguns segundos, toque no botão:</p>
+    <div class="spin" id="spin"></div>
+    <p id="dica">Se não abrir sozinho em alguns segundos, toque no botão:</p>
     <a class="btn" id="go" href="https://group-permission-names-psp.trycloudflare.com">Abrir GED SST</a>
-    <p>Atualizado em 09/12/2026 07:17 (horário de Brasília).</p>
-    <p>Se não abrir, o servidor pode estar desligado no PC — avise o Valdir.</p>
+    <div class="atalho" id="atalho">
+      <p class="ok">Esta é a página para <b>criar o atalho com a peninha</b>. O atalho salvo daqui abre sempre o GED SST,
+      mesmo quando o endereço do túnel mudar.</p>
+      <h2>iPhone (Safari)</h2>
+      <ol><li>Toque no botão <b>Compartilhar</b> (quadrado com seta).</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li>
+      <li>Confira o nome <b>GED SST</b> e toque em <b>Adicionar</b>.</li></ol>
+      <h2>Android (Chrome)</h2>
+      <ol><li>Toque no menu <b>⋮</b> (três pontos).</li><li>Escolha <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>).</li>
+      <li>Toque em <b>Adicionar</b>.</li></ol>
+      <p>Se já existe um atalho antigo (o do traço), apague-o antes: segure o ícone → remover.</p>
+    </div>
+    <p id="quando">Atualizado em 09/12/2026 07:17 (horário de Brasília).</p>
+    <p id="aviso">Se não abrir, o servidor pode estar desligado no PC — avise o Valdir.</p>
+    <p class="mini" id="mini"><a href="?atalho=1">Criar atalho no celular</a></p>
   </div>
 <script>
 (function () {
   var fallback = "https://group-permission-names-psp.trycloudflare.com";
   var done = false;
+  // Modo atalho (?atalho=1): NÃO redireciona; mostra o ícone e o passo a passo. O endereço da barra vira o limpo
+  // (?app=1), que é o que o celular grava no atalho — e ele sim redireciona para o túnel de hoje.
+  var atalho = /[?&]atalho=1(?=&|#|$)/.test(location.search) && !/[?&#]c=/.test(location.search + location.hash);
+  if (atalho) {
+    try { history.replaceState(null, "", location.pathname + "?app=1"); } catch (e) {}
+    document.getElementById("tt").textContent = "Atalho do GED SST";
+    document.getElementById("atalho").style.display = "block";
+    ["spin", "dica", "quando", "aviso", "mini"].forEach(function (i) { document.getElementById(i).style.display = "none"; });
+    document.getElementById("go").textContent = "Abrir o GED SST agora";
+    document.getElementById("go").href = fallback;
+    try {
+      fetch("link.json?ts=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && typeof j.url === "string" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/i.test(j.url)) document.getElementById("go").href = j.url; })
+        .catch(function () {});
+    } catch (e) {}
+    return;
+  }
   // Link de compartilhamento: ?c=<token> (ou #c=<token>) leva a <túnel>/c/<token>
   var m = /[?&#]c=([A-Za-z0-9_-]{32,128})(?=[&#]|$)/.exec(location.search + location.hash);
   var tok = m ? m[1] : "";
   if (tok) {
     document.getElementById("tt").textContent = "Abrindo os arquivos compartilhados…";
     document.getElementById("go").textContent = "Abrir arquivos compartilhados";
+    document.getElementById("mini").style.display = "none";
   }
   function dest(u) { u = String(u).replace(/\/+$/, ""); return tok ? u + "/c/" + tok : u; }
   document.getElementById("go").href = dest(fallback);
