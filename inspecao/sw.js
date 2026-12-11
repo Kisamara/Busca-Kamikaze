@@ -1,6 +1,6 @@
 /* Inspeção SST — service worker (offline + atualização automática) */
-var VERSION = 'inspecao-v6-2026-11-20a';
-var SHELL = ['./', './index.html', './manifest.webmanifest'];
+var VERSION = 'inspecao-v6-2026-12-11-ged';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './ged-envio.js'];
 var STATIC = ['./lib/html2canvas.min.js', './lib/jspdf.umd.min.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -25,7 +25,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* Nominatim etc.: nunca em cache */
   var path = url.pathname;
-  var isShell = req.mode === 'navigate' || /\/(index\.html|manifest\.webmanifest|)$/.test(path);
+  var isShell = req.mode === 'navigate' || /\/(index\.html|manifest\.webmanifest|ged-envio\.js|)$/.test(path);
 
   if (isShell) {
     /* network-first: sempre tenta a versão nova; offline cai no cache */

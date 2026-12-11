@@ -11,8 +11,9 @@
   <meta name="theme-color" content="#0b5f2a">
   <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Relat\u00f3rio de Treinamento SST&quot;,&quot;short_name&quot;:&quot;RFT SST&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;background_color&quot;:&quot;#0b5f2a&quot;,&quot;theme_color&quot;:&quot;#0b5f2a&quot;}">
   <title>Relatório de Treinamento de Segurança</title>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" crossorigin="anonymous"></script>
+  <!-- 1.9.0: bibliotecas do próprio endereço fixo (as mesmas da Inspeção) para funcionar sem internet -->
+  <script src="inspecao/lib/html2canvas.min.js"></script>
+  <script src="inspecao/lib/jspdf.umd.min.js"></script>
   <style>
     :root {
       --primary: #0b5f2a;
@@ -181,7 +182,8 @@
       <h2 class="pdf-ready-title">PDF pronto</h2>
       <p class="pdf-ready-filename" id="pdfReadyFilename">—</p>
       <div class="pdf-ready-actions">
-        <button type="button" class="btn btn-primary btn-block" id="btnSharePdf">Compartilhar (WhatsApp / e-mail)</button>
+        <button type="button" class="btn btn-primary btn-block" id="btnEnviarGed">Enviar ao GED</button>
+        <button type="button" class="btn btn-secondary btn-block" id="btnSharePdf">Compartilhar (WhatsApp / e-mail)</button>
         <button type="button" class="btn btn-secondary btn-block" id="btnWhatsApp">WhatsApp da equipe</button>
         <button type="button" class="btn btn-secondary btn-block" id="btnEmailEquipe">E-mail da equipe</button>
         <button type="button" class="btn btn-ghost btn-block" id="btnExportXlsx">Exportar planilha SST</button>
@@ -1263,6 +1265,15 @@
     if (t.closest('#btnExportXlsx') || t.closest('#btnExportXlsxBar')) { e.preventDefault(); exportRegistryXlsx(); return; }
     if (t.closest('#btnOpenPdf')) { e.preventDefault(); openPdfInSafari(); return; }
     if (t.closest('#btnClosePdfSheet') || t.closest('#pdfReadyBackdrop')) { e.preventDefault(); closePdfReadySheet(); return; }
+    if (t.closest('#btnEnviarGed')) {   /* 1.9.0: Enviar ao GED (fila deste aparelho até haver internet) */
+      e.preventDefault();
+      if (!window.GEDEnvio || !window.__lastPdfBlob) { showToast('Gere o PDF primeiro.'); return; }
+      var recG = collectRecord();
+      closePdfReadySheet();
+      window.GEDEnvio.guardar({ tipo: 'rft', pdf: window.__lastPdfBlob, nome: window.__lastPdfName || 'relatorio.pdf', dados: recG })
+        .catch(function (err) { showToast(err.message || 'Não foi possível guardar o relatório.'); });
+      return;
+    }
   });
 
   document.addEventListener('input', function (e) {
@@ -1568,6 +1579,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+</script>
+<script src="ged-envio.js" data-raiz="./"></script>
+<script>
+/* 1.9.0: abre sem internet depois da primeira vez (sw.js na raiz do endereço fixo) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
+}
 </script>
 </body>
 </html>

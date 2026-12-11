@@ -695,7 +695,8 @@
       <h2 class="pdf-ready-title" id="pdfReadyTitle">PDF pronto</h2>
       <p class="pdf-ready-filename" id="pdfReadyFilename">—</p>
       <div class="pdf-ready-actions">
-        <button type="button" class="btn btn-primary btn-block" id="btnSharePdf">Compartilhar</button>
+        <button type="button" class="btn btn-primary btn-block" id="btnEnviarGed">Enviar ao GED</button>
+        <button type="button" class="btn btn-secondary btn-block" id="btnSharePdf">Compartilhar</button>
         <button type="button" class="btn btn-secondary btn-block" id="btnOpenPdf">Abrir PDF</button>
         <button type="button" class="btn btn-link btn-block" id="btnClosePdfSheet">Fechar</button>
       </div>
@@ -2438,5 +2439,19 @@
   }
 })();
   </script>
+<script src="ged-envio.js" data-raiz="../"></script>
+<script>
+/* GED SST 1.9.0: Enviar ao GED (fica na fila deste aparelho até haver internet) */
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('#btnEnviarGed')) return;
+  e.preventDefault();
+  if (!window.GEDEnvio || !window.__lastPdfBlob) { alert('Gere o PDF primeiro.'); return; }
+  var d = {};
+  try { var r = window.__buildReportData(); d = { numero: r.numero, empresa: r.empresa, local: r.local, data: r.data }; } catch (_) {}
+  var fechar = document.getElementById('btnClosePdfSheet'); if (fechar) fechar.click();
+  window.GEDEnvio.guardar({ tipo: 'inspecao', pdf: window.__lastPdfBlob, nome: window.__lastPdfName || 'inspecao.pdf', dados: d })
+    .catch(function (err) { alert(err.message || 'Não foi possível guardar o relatório.'); });
+});
+</script>
 </body>
 </html>
