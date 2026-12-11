@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex"/>
+<meta name="theme-color" content="#0f5a5f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="GED Campo"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png"/>
+<title>GED SST — modo campo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#f1f5f5; color:#202124;
+         padding:24px 18px calc(90px + env(safe-area-inset-bottom)); }
+  .box { max-width:460px; margin:0 auto; }
+  h1 { font-size:1.4rem; margin:0 0 4px; color:#0f5a5f; }
+  p { color:#5f6368; margin:6px 0 18px; line-height:1.45; }
+  a.op { display:block; background:#fff; border:1px solid #dadce0; border-radius:14px; padding:18px; margin:12px 0; text-decoration:none;
+         color:#202124; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  a.op b { display:block; font-size:1.1rem; color:#0f5a5f; } a.op span { color:#5f6368; font-size:.92rem; }
+  .st { font-size:.85rem; color:#5f6368; margin-top:20px; } .off { color:#a50e0e; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>GED SST — modo campo</h1>
+  <p>Faça o relatório aqui, <b>mesmo sem sinal</b>. No fim, gere o PDF e toque em <b>Enviar ao GED</b>: ele fica guardado no celular
+    e vai para a <b>Caixa de entrada</b> do GED quando a internet voltar.</p>
+  <a class="op" href="inspecao.html"><b>Relatório de Inspeção</b><span>Inspeção de rotina, com fotos e plano de ação</span></a>
+  <a class="op" href="rft.html"><b>Relatório de Treinamento</b><span>Evidências fotográficas do treinamento (RFT)</span></a>
+  <p class="st" id="st"></p>
+  <p class="st">Primeira vez neste celular? Toque em <b>GED</b> (canto de baixo) e ligue com o código da <b>Caixa de entrada</b> do GED.
+    Adicione esta página à tela inicial para abrir como um app.</p>
+</div>
+<script>
+(function () {
+  function st() { var el = document.getElementById('st'); el.className = 'st' + (navigator.onLine === false ? ' off' : '');
+    el.textContent = navigator.onLine === false ? 'Sem internet agora: pode fazer o relatório normalmente.' : ''; }
+  st(); window.addEventListener('online', st); window.addEventListener('offline', st);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
+})();
+</script>
+<script src="ged-envio.js" data-raiz="../"></script>
+</body>
+</html>
