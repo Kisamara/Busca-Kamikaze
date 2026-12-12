@@ -296,6 +296,23 @@
     window.addEventListener('online', function () { conferirLigacao(); enviarTudo(true); });
     if (!m) conferirLigacao();
   }
-  window.GEDEnvio = { guardar: guardar, abrir: abrir, enviar: enviarTudo, ligado: function () { return !!ligacao(); } };
+  /* 1.13.0: outras páginas do modo campo (Melhorias) falam com o GED com a chave deste celular */
+  function api(metodo, rota, corpo) {
+    var l = ligacao();
+    if (!l) { var e0 = new Error('Este celular não está ligado ao GED'); e0.status = 401; e0.religar = true; return Promise.reject(e0); }
+    return chamar(metodo, rota, corpo, l.chave).catch(function (e) {
+      if (e.status === 401) { var at = lsGet(K_LIG, null); if (at && at.chave === l.chave) lsSet(K_LIG, null); pintar(); }
+      throw e;
+    });
+  }
+  function apiBlob(rota) {
+    var l = ligacao();
+    if (!l) return Promise.reject(new Error('Este celular não está ligado ao GED'));
+    return servidor().then(function (base) {
+      return fetch(base + rota, { headers: { 'Authorization': 'Bearer ' + l.chave }, mode: 'cors', credentials: 'omit', cache: 'no-store' });
+    }).then(function (r) { if (!r.ok) throw new Error('Erro ' + r.status); return r.blob(); });
+  }
+  window.GEDEnvio = { guardar: guardar, abrir: abrir, enviar: enviarTudo, ligado: function () { return !!ligacao(); },
+    usuario: function () { var l = ligacao(); return l ? l.usuario : ''; }, api: api, apiBlob: apiBlob };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
