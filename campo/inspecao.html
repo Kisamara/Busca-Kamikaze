@@ -1785,6 +1785,18 @@
     if (focus) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { r.querySelector('[data-role="acao-oque"]').focus(); }, 350); }
     return r;
   }
+  /* Conclusão feita pela tela "Ações abertas" do GED: quem concluiu, quando e o que foi feito. */
+  function acaoConc(r) {
+    try { var c = JSON.parse(r.dataset.conc || ''); return c && c.por ? c : null; } catch (e) { return null; }
+  }
+  function setAcaoConc(r, c) {
+    if (c && typeof c !== 'string') c = JSON.stringify(c);
+    if (c) r.dataset.conc = c; else delete r.dataset.conc;
+    var cc = acaoConc(r), h = r.querySelector('.acao-head');
+    if (!h) return;
+    if (!h.dataset.base) h.dataset.base = h.textContent;
+    h.textContent = h.dataset.base + (cc ? ' · ✔ concluída por ' + cc.por + (cc.em ? ' em ' + fmtDateBR(String(cc.em).slice(0, 10)) : '') : '');
+  }
   function setAcaoPhoto(r, url) {
     var img = r.querySelector('[data-role="acao-photo"]'), del = r.querySelector('[data-role="acao-photo-del"]');
     if (url) { img.src = url; img.style.display = ''; del.style.display = ''; }
@@ -1890,14 +1902,15 @@
       if (!a.oque && !a.quem && !a.prazo && !a.photo && !a.item) continue;
       var sl = a.item ? slotByNum(a.item) : null;
       var thumb = sl && sl.querySelector('[data-role="preview"]').getAttribute('src');
+      var cc = acaoConc(rows[i]);
       trs += '<tr class="pdf-acao-tr">' +
         '<td>' + (thumb ? '<img src="' + thumb + '">' : '') + '</td>' +
         '<td class="it">' + (sl ? esc(slotLabel(sl)) : 'Geral') + '</td>' +
-        '<td>' + esc(a.oque || '—') + '</td>' +
+        '<td>' + esc(a.oque || '—') + (cc && cc.obs ? '<br><small><b>Feito:</b> ' + esc(cc.obs) + '</small>' : '') + '</td>' +
         '<td>' + esc(a.quem || '—') + '</td>' +
         '<td>' + (fmtDateBR(a.prazo) || '—') + '</td>' +
         '<td><span class="prio ' + esc(a.prio) + '">' + esc(a.prio) + '</span></td>' +
-        '<td>' + esc(a.status) + '</td>' +
+        '<td>' + esc(a.status) + (cc && a.status === 'Concluído' ? '<br><small>por ' + esc(cc.por) + (cc.em ? '<br>' + fmtDateBR(String(cc.em).slice(0, 10)) : '') + '</small>' : '') + '</td>' +
         '<td>' + (a.photo ? '<img src="' + a.photo + '">' : '') + '</td></tr>';
     }
     $('pdfAcoes').innerHTML = trs ? '<table class="pdf-acoes"><thead><tr><th>Foto item</th><th>Item</th><th>Melhoria / ação</th><th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Status</th><th>Depois</th></tr></thead><tbody>' + trs + '</tbody></table>'
@@ -1962,7 +1975,8 @@
         status: r.querySelector('[data-role="acao-status"]').value,
         item: r.querySelector('[data-role="acao-item"]').value,
         prio: r.querySelector('[data-role="acao-prio"]').value,
-        photo: r.querySelector('[data-role="acao-photo"]').getAttribute('src') || ''
+        photo: r.querySelector('[data-role="acao-photo"]').getAttribute('src') || '',
+        conc: r.dataset.conc || ''
       });
     }
     d.sigs = [1, 2, 3].map(function (n) { return $('sig' + n + 'Pad').dataset.url || ''; });
@@ -2008,6 +2022,7 @@
         if (a.prio) r.querySelector('[data-role="acao-prio"]').value = a.prio;
         if (a.item) { var sel = r.querySelector('[data-role="acao-item"]'); sel.dataset.want = a.item; }
         if (a.photo) setAcaoPhoto(r, a.photo);
+        if (a.conc) setAcaoConc(r, a.conc);
       });
       (d.sigs || []).forEach(function (u, i) { setSigUrl(i + 1, u || ''); });
       refreshLinks();
