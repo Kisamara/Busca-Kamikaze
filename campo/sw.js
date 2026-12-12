@@ -1,6 +1,6 @@
 /* GED SST — modo campo sem internet: guarda as páginas de campo/ e as bibliotecas de PDF.
    link.json e a raiz do endereço fixo continuam pela rede. */
-var VERSION = 'campo-2026-12-11b';
+var VERSION = 'campo-2026-12-12a';
 var PAGINAS = ['./', './index.html', './inspecao.html', './rft.html', './ged-envio.js', './campo.js', './manifest.webmanifest'];
 var LIBS = ['../inspecao/lib/html2canvas.min.js', '../inspecao/lib/jspdf.umd.min.js'];
 

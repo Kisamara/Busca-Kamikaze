@@ -191,7 +191,29 @@
     bg.addEventListener('click', function (e) { if (e.target === bg) fechar(); });
     document.body.appendChild(pill); document.body.appendChild(bg);
   }
-  function abrir() { montar(); bg.classList.add('on'); pintar(); atualizarSituacao(); }
+  function abrir() { montar(); bg.classList.add('on'); pintar(); atualizarSituacao(); conferirLigacao(); }
+
+  /* 1.10.3: o GED pode ter desligado este celular (ou a ligação venceu). Sem conferir, o celular continuava
+     mostrando "Ligado como…" e não oferecia o campo do código para ligar de novo. */
+  var conferindo = false;
+  function conferirLigacao() {
+    var l = ligacao();
+    if (!l || conferindo || navigator.onLine === false) return;
+    conferindo = true;
+    chamar('GET', '/api/celular/estado', undefined, l.chave).then(function (j) {
+      var atual = lsGet(K_LIG, null);
+      if (atual && atual.chave === l.chave) {
+        atual.usuario = j.usuario || atual.usuario; atual.expira_em = j.expira_em || atual.expira_em;
+        atual.servidor = j.servidor || atual.servidor; lsSet(K_LIG, atual);
+      }
+    }).catch(function (e) {
+      if (e.status === 401) {
+        var atual = lsGet(K_LIG, null);
+        if (atual && atual.chave === l.chave) lsSet(K_LIG, null);
+        aviso('Este celular foi desligado no GED (ou a ligação venceu). Para voltar a enviar, gere um código novo na Caixa de entrada e digite abaixo.');
+      }
+    }).then(function () { conferindo = false; pintar(); });
+  }
   function fechar() { if (bg) bg.classList.remove('on'); msgTxt = ''; }
   function pintar() {
     if (!pill) return;
@@ -264,13 +286,15 @@
     var m = /[#&]ligar=([A-Za-z0-9-]{8,9})/.exec(location.hash || '');
     if (m) {
       abrir.codigo = decodeURIComponent(m[1]);
+      if (ligacao()) desligar();   /* 1.10.3: veio com código novo: ele substitui a ligação antiga */
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
       abrir();
     } else {
       pintar();
     }
     setTimeout(function () { fila().then(function (l) { if (l.length) enviarTudo(true); else atualizarSituacao(); }).catch(function () {}); }, 1500);
-    window.addEventListener('online', function () { enviarTudo(true); });
+    window.addEventListener('online', function () { conferirLigacao(); enviarTudo(true); });
+    if (!m) conferirLigacao();
   }
   window.GEDEnvio = { guardar: guardar, abrir: abrir, enviar: enviarTudo, ligado: function () { return !!ligacao(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
