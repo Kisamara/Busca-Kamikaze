@@ -1759,6 +1759,23 @@
       }
     } finally { refreshing = false; }
   }
+  /* Melhoria ainda em branco (a sugerida ao marcar "Não conforme"): sem descrição, responsável, prazo nem foto. */
+  function acaoEmBranco(r) {
+    var a = acaoData(r);
+    return !a.oque && !a.quem && !a.prazo && !a.photo;
+  }
+  function melhoriaEmBrancoDe(slotEl) {
+    var rows = $('planoAcaoList').querySelectorAll('.acao-row');
+    for (var i = 0; i < rows.length; i++) {
+      var sel = rows[i].querySelector('[data-role="acao-item"]');
+      if ((sel.dataset.want || sel.value) === slotEl.dataset.slot && acaoEmBranco(rows[i])) return rows[i];
+    }
+    return null;
+  }
+  function focarAcao(r) {
+    r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () { r.querySelector('[data-role="acao-oque"]').focus(); }, 350);
+  }
   function addMelhoriaFor(slotEl, focus) {
     var r = addAcao();
     var sel = r.querySelector('[data-role="acao-item"]');
@@ -1777,8 +1794,22 @@
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var b = t.closest('[data-role="add-melhoria"]');
-    if (b) { e.preventDefault(); addMelhoriaFor(b.closest('.slot'), true); showToast('Melhoria adicionada ao plano de ação'); return; }
+    if (b) {
+      e.preventDefault();
+      /* Se já existe a melhoria sugerida (em branco) para este item, usa ela em vez de criar outra igual. */
+      var vazia = melhoriaEmBrancoDe(b.closest('.slot'));
+      if (vazia) { focarAcao(vazia); showToast('Descreva a melhoria deste item no plano de ação'); return; }
+      addMelhoriaFor(b.closest('.slot'), true); showToast('Melhoria adicionada ao plano de ação'); return;
+    }
     var st = t.closest('[data-role="status"]');
+    if (st && st.getAttribute('data-status') !== 'nao-conforme') {
+      var slSt = st.closest('.slot');
+      setTimeout(function () {
+        if (!slSt || getSlotStatus(slSt) === 'nao-conforme') return;
+        var vz = melhoriaEmBrancoDe(slSt);
+        if (vz) { vz.remove(); refreshLinks(); scheduleSave(); }
+      }, 0);
+    }
     if (st && st.getAttribute('data-status') === 'nao-conforme') {
       setTimeout(function () {
         if (!st.classList.contains('active')) { refreshLinks(); return; }
