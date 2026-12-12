@@ -1795,7 +1795,8 @@
     var cc = acaoConc(r), h = r.querySelector('.acao-head');
     if (!h) return;
     if (!h.dataset.base) h.dataset.base = h.textContent;
-    h.textContent = h.dataset.base + (cc ? ' · ✔ concluída por ' + cc.por + (cc.em ? ' em ' + fmtDateBR(String(cc.em).slice(0, 10)) : '') : '');
+    h.textContent = h.dataset.base + (cc ? ' · ✔ concluída por ' + cc.por + (cc.em ? ' em ' + fmtDateBR(String(cc.em).slice(0, 10)) : '') +
+      (cc.val === 'pendente' ? ' · aguardando validação' : (cc.val === 'ok' ? ' · validada por ' + (cc.vpor || '') : '')) : '');
   }
   function setAcaoPhoto(r, url) {
     var img = r.querySelector('[data-role="acao-photo"]'), del = r.querySelector('[data-role="acao-photo-del"]');
@@ -1910,7 +1911,8 @@
         '<td>' + esc(a.quem || '—') + '</td>' +
         '<td>' + (fmtDateBR(a.prazo) || '—') + '</td>' +
         '<td><span class="prio ' + esc(a.prio) + '">' + esc(a.prio) + '</span></td>' +
-        '<td>' + esc(a.status) + (cc && a.status === 'Concluído' ? '<br><small>por ' + esc(cc.por) + (cc.em ? '<br>' + fmtDateBR(String(cc.em).slice(0, 10)) : '') + '</small>' : '') + '</td>' +
+        '<td>' + esc(a.status) + (cc && a.status === 'Concluído' ? '<br><small>por ' + esc(cc.por) + (cc.em ? '<br>' + fmtDateBR(String(cc.em).slice(0, 10)) : '') +
+          (cc.val === 'ok' ? '<br>validada por ' + esc(cc.vpor || '') : (cc.val === 'pendente' ? '<br>aguardando validação' : '')) + '</small>' : '') + '</td>' +
         '<td>' + (a.photo ? '<img src="' + a.photo + '">' : '') + '</td></tr>';
     }
     $('pdfAcoes').innerHTML = trs ? '<table class="pdf-acoes"><thead><tr><th>Foto item</th><th>Item</th><th>Melhoria / ação</th><th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Status</th><th>Depois</th></tr></thead><tbody>' + trs + '</tbody></table>'
